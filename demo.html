@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI DriverCoach Demo - Following Distance Safety</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            transition: background 0.3s ease;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            font-weight: 300;
+            margin-bottom: 10px;
+        }
+
+        .demo-note {
+            background: rgba(255, 255, 0, 0.2);
+            border: 2px solid rgba(255, 255, 0, 0.5);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .connection-status {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 10px 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 25px;
+            margin-bottom: 20px;
+        }
+
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #44aa44;
+        }
+
+        .main-dashboard {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 30px;
+            width: 100%;
+            max-width: 800px;
+        }
+
+        .speedometer-container {
+            position: relative;
+            width: 350px;
+            height: 350px;
+            margin: 20px auto;
+        }
+
+        .speedometer {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: conic-gradient(
+                from 0deg,
+                #ff4444 0deg 45deg,
+                #ff8800 45deg 135deg,
+                #44aa44 135deg 225deg,
+                #228822 225deg 360deg
+            );
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .speedometer-inner {
+            width: 85%;
+            height: 85%;
+            border-radius: 50%;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .speed-display {
+            font-size: 4em;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .speed-label {
+            font-size: 1.2em;
+            opacity: 0.8;
+            margin-bottom: 20px;
+        }
+
+        .distance-display {
+            font-size: 2.5em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .distance-label {
+            font-size: 1em;
+            opacity: 0.8;
+        }
+
+        .safety-indicator {
+            position: absolute;
+            bottom: -50px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 15px 30px;
+            border-radius: 25px;
+            font-size: 1.3em;
+            font-weight: bold;
+            text-align: center;
+            min-width: 200px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .controls {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            width: 100%;
+        }
+
+        .speed-control {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+        }
+
+        .speed-control label {
+            font-size: 1.2em;
+            font-weight: 500;
+            min-width: 100px;
+        }
+
+        .speed-input-group {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .speed-btn {
+            width: 50px;
+            height: 50px;
+            border: none;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            font-size: 1.5em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .speed-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: scale(1.1);
+        }
+
+        .speed-input {
+            width: 100px;
+            height: 50px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+            background: rgba(0, 0, 0, 0.3);
+            color: white;
+            font-size: 1.5em;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .speed-input:focus {
+            outline: none;
+            border-color: #44aa44;
+        }
+
+        .demo-controls {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+        }
+
+        .demo-controls label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: 500;
+        }
+
+        .distance-slider {
+            width: 300px;
+            height: 8px;
+            border-radius: 4px;
+            background: rgba(255, 255, 255, 0.3);
+            outline: none;
+            margin-bottom: 10px;
+        }
+
+        .demo-btn {
+            padding: 10px 20px;
+            margin: 5px;
+            border: none;
+            border-radius: 25px;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .demo-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .info-panel {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            width: 100%;
+            max-width: 600px;
+        }
+
+        .info-card {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            backdrop-filter: blur(10px);
+        }
+
+        .info-card h3 {
+            font-size: 1.1em;
+            opacity: 0.8;
+            margin-bottom: 10px;
+        }
+
+        .info-card .value {
+            font-size: 2em;
+            font-weight: bold;
+        }
+
+        /* Safety zone backgrounds */
+        .zone-danger { background: linear-gradient(135deg, #ff4444 0%, #cc3333 100%); }
+        .zone-warning { background: linear-gradient(135deg, #ff8800 0%, #dd6600 100%); }
+        .zone-safe { background: linear-gradient(135deg, #44aa44 0%, #339933 100%); }
+        .zone-very-safe { background: linear-gradient(135deg, #228822 0%, #116611 100%); }
+
+        @media (max-width: 768px) {
+            .speedometer-container {
+                width: 300px;
+                height: 300px;
+            }
+
+            .speed-display {
+                font-size: 3em;
+            }
+
+            .distance-display {
+                font-size: 2em;
+            }
+
+            .info-panel {
+                grid-template-columns: 1fr;
+            }
+
+            .distance-slider {
+                width: 250px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>AI DriverCoach Demo</h1>
+        <div class="demo-note">
+            <strong>Demo Mode:</strong> Use the distance slider below to simulate sensor readings
+        </div>
+        <div class="connection-status">
+            <div class="status-indicator"></div>
+            <span>Demo Mode - Simulated Sensor</span>
+        </div>
+    </div>
+
+    <div class="main-dashboard">
+        <div class="speedometer-container">
+            <div class="speedometer">
+                <div class="speedometer-inner">
+                    <div class="speed-display" id="speedDisplay">35</div>
+                    <div class="speed-label">MPH</div>
+                    <div class="distance-display" id="distanceDisplay">150</div>
+                    <div class="distance-label">feet ahead</div>
+                </div>
+            </div>
+            <div class="safety-indicator zone-safe" id="safetyIndicator">SAFE DISTANCE</div>
+        </div>
+
+        <div class="controls">
+            <div class="speed-control">
+                <label>Current Speed:</label>
+                <div class="speed-input-group">
+                    <button class="speed-btn" id="speedDown">-</button>
+                    <input type="number" class="speed-input" id="speedInput" value="35" min="25" max="80">
+                    <button class="speed-btn" id="speedUp">+</button>
+                </div>
+            </div>
+
+            <div class="demo-controls">
+                <label for="distanceSlider">Simulated Distance to Vehicle Ahead:</label>
+                <input type="range" id="distanceSlider" class="distance-slider" min="50" max="500" value="150">
+                <div style="display: flex; justify-content: center; gap: 10px; margin-top: 10px;">
+                    <button class="demo-btn" onclick="demoScenario(50)">Danger Zone</button>
+                    <button class="demo-btn" onclick="demoScenario(100)">Warning Zone</button>
+                    <button class="demo-btn" onclick="demoScenario(200)">Safe Zone</button>
+                    <button class="demo-btn" onclick="demoScenario(300)">Very Safe</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="info-panel">
+            <div class="info-card">
+                <h3>Required Safe Distance</h3>
+                <div class="value" id="safeDistanceValue">154</div>
+                <div>feet</div>
+            </div>
+            <div class="info-card">
+                <h3>Safety Zone</h3>
+                <div class="value" id="safetyZoneText">SAFE</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class DemoDriverCoach {
+            constructor() {
+                this.currentSpeed = 35;
+                this.currentDistance = 150;
+                this.safetyZone = 'SAFE';
+                this.lastVoiceAlert = 0;
+
+                this.safeDistanceChart = {
+                    25: 110, 30: 132, 35: 154, 40: 176, 45: 220,
+                    50: 245, 55: 270, 60: 290, 65: 315, 70: 340,
+                    75: 365, 80: 390
+                };
+
+                this.initializeUI();
+            }
+
+            getSafeDistanceForSpeed(speedMph) {
+                return this.safeDistanceChart[speedMph] || 154;
+            }
+
+            calculateSafetyZone(currentDistanceFeet, speedMph) {
+                const safeDistance = this.getSafeDistanceForSpeed(speedMph);
+                const warningDistance = safeDistance * 0.7;
+                const dangerDistance = safeDistance * 0.4;
+
+                if (currentDistanceFeet < dangerDistance) return 'DANGER';
+                if (currentDistanceFeet < warningDistance) return 'WARNING';
+                if (currentDistanceFeet > safeDistance * 1.5) return 'VERY_SAFE';
+                return 'SAFE';
+            }
+
+            async speakAlert(message) {
+                const now = Date.now();
+                const cooldownPeriod = this.safetyZone === 'DANGER' ? 0 : 4000;
+
+                if (now - this.lastVoiceAlert < cooldownPeriod) return;
+
+                if ('speechSynthesis' in window) {
+                    const utterance = new SpeechSynthesisUtterance(message);
+                    utterance.rate = this.safetyZone === 'DANGER' ? 1.2 : 1.0;
+                    utterance.volume = this.safetyZone === 'DANGER' ? 1.0 : 0.8;
+                    utterance.pitch = this.safetyZone === 'DANGER' ? 1.1 : 1.0;
+                    speechSynthesis.speak(utterance);
+                }
+
+                this.lastVoiceAlert = now;
+            }
+
+            checkVoiceAlert() {
+                const safeDistance = this.getSafeDistanceForSpeed(this.currentSpeed);
+                let message = '';
+
+                switch (this.safetyZone) {
+                    case 'DANGER':
+                        message = `DANGER! Slow down immediately! You're only ${Math.round(this.currentDistance)} feet from the car ahead. Safe distance at ${this.currentSpeed} mph is ${safeDistance} feet.`;
+                        break;
+                    case 'WARNING':
+                        message = `Caution! Please slow down. You're ${Math.round(this.currentDistance)} feet from the car ahead. Increase distance to ${safeDistance} feet for safety.`;
+                        break;
+                    case 'SAFE':
+                        message = "Good job! You're maintaining a safe following distance.";
+                        break;
+                    case 'VERY_SAFE':
+                        message = "Excellent! You're driving very safely.";
+                        break;
+                }
+
+                if (message) {
+                    this.speakAlert(message);
+                }
+            }
+
+            updateDisplay() {
+                document.getElementById('speedDisplay').textContent = this.currentSpeed;
+                document.getElementById('speedInput').value = this.currentSpeed;
+                document.getElementById('distanceDisplay').textContent = Math.round(this.currentDistance);
+
+                const safeDistance = this.getSafeDistanceForSpeed(this.currentSpeed);
+                document.getElementById('safeDistanceValue').textContent = safeDistance;
+
+                const safetyIndicator = document.getElementById('safetyIndicator');
+                const safetyZoneText = document.getElementById('safetyZoneText');
+
+                document.body.classList.remove('zone-danger', 'zone-warning', 'zone-safe', 'zone-very-safe');
+                safetyIndicator.classList.remove('zone-danger', 'zone-warning', 'zone-safe', 'zone-very-safe');
+
+                switch (this.safetyZone) {
+                    case 'DANGER':
+                        document.body.classList.add('zone-danger');
+                        safetyIndicator.classList.add('zone-danger');
+                        safetyIndicator.textContent = 'DANGER - TOO CLOSE!';
+                        safetyZoneText.textContent = 'DANGER';
+                        break;
+                    case 'WARNING':
+                        document.body.classList.add('zone-warning');
+                        safetyIndicator.classList.add('zone-warning');
+                        safetyIndicator.textContent = 'WARNING - SLOW DOWN';
+                        safetyZoneText.textContent = 'WARNING';
+                        break;
+                    case 'SAFE':
+                        document.body.classList.add('zone-safe');
+                        safetyIndicator.classList.add('zone-safe');
+                        safetyIndicator.textContent = 'SAFE DISTANCE';
+                        safetyZoneText.textContent = 'SAFE';
+                        break;
+                    case 'VERY_SAFE':
+                        document.body.classList.add('zone-very-safe');
+                        safetyIndicator.classList.add('zone-very-safe');
+                        safetyIndicator.textContent = 'EXCELLENT DISTANCE';
+                        safetyZoneText.textContent = 'VERY SAFE';
+                        break;
+                }
+            }
+
+            updateDistance(distanceFeet) {
+                this.currentDistance = distanceFeet;
+                this.safetyZone = this.calculateSafetyZone(distanceFeet, this.currentSpeed);
+                this.updateDisplay();
+                this.checkVoiceAlert();
+            }
+
+            updateSpeed(newSpeed) {
+                if (newSpeed < 25) newSpeed = 25;
+                if (newSpeed > 80) newSpeed = 80;
+
+                this.currentSpeed = newSpeed;
+                this.safetyZone = this.calculateSafetyZone(this.currentDistance, this.currentSpeed);
+                this.updateDisplay();
+            }
+
+            initializeUI() {
+                document.getElementById('speedUp').addEventListener('click', () => {
+                    this.updateSpeed(this.currentSpeed + 5);
+                });
+
+                document.getElementById('speedDown').addEventListener('click', () => {
+                    this.updateSpeed(this.currentSpeed - 5);
+                });
+
+                document.getElementById('speedInput').addEventListener('input', (e) => {
+                    const speed = parseInt(e.target.value);
+                    if (!isNaN(speed)) {
+                        this.updateSpeed(speed);
+                    }
+                });
+
+                document.getElementById('distanceSlider').addEventListener('input', (e) => {
+                    this.updateDistance(parseInt(e.target.value));
+                });
+
+                this.updateDisplay();
+            }
+        }
+
+        function demoScenario(distance) {
+            document.getElementById('distanceSlider').value = distance;
+            window.demoCoach.updateDistance(distance);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            window.demoCoach = new DemoDriverCoach();
+            console.log('AI DriverCoach Demo initialized');
+        });
+    </script>
+</body>
+</html>
