@@ -1,0 +1,23 @@
+{
+  "name": "ai-drivercoach",
+  "version": "1.0.0",
+  "description": "AI DriverCoach - Real-Time Following Distance Safety System",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "keywords": [
+    "bluetooth",
+    "driving",
+    "safety",
+    "ultrasonic",
+    "esp32",
+    "hackathon"
+  ],
+  "author": "SaiAkhilM",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.18.2"
+  }
+}
